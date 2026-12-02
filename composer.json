@@ -1,7 +1,7 @@
 {
     "name": "se7enxweb/sevenx_valkey",
     "description": "eZ Publish Legacy extension which provides a simple solution for extending the default eZ Publish to provide for Valkey, DragonflyDB, Redis Database support. Great for smart developers!",
-    "type": "ezpublish-legacy-extension",
+    "type": "exponential-extension",
     "keywords": [ "eZ Publish", "eZ Publish Legacy", "eZ Publish Platform", "Valkey", "Redis", "DragonflyDB", "Value Key Store", "extension" ],
     "homepage": "https://github.com/se7enxweb/sevenx_valkey",
     "license": "GPL-2.0-or-later",
@@ -17,9 +17,10 @@
     "require": {
         "php": ">=5.0.0",
         "ext-redis": "*",
-        "se7enxweb/ezpublish-legacy-installer": "*"
+        "se7enxweb/exponential-legacy-installer": "^2.2.6"
     },
     "extra": {
+        "exponential-extension-name": "sevenx_valkey",
         "ezpublish-legacy-extension-name": "sevenx_valkey"
     }
 }
