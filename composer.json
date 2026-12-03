@@ -20,6 +20,7 @@
         "se7enxweb/exponential-legacy-installer": "^2.2.6"
     },
     "extra": {
+        "exponential": { "status": "supported" },
         "exponential-extension-name": "sevenx_valkey",
         "ezpublish-legacy-extension-name": "sevenx_valkey"
     }
