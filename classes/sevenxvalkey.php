@@ -42,6 +42,72 @@ class sevenxValkey extends Redis
     }
 
     /**
+     * The connection shared by everything in this request.
+     *
+     * @var sevenxValkey|null
+     */
+    private static $connection = null;
+
+    /**
+     * Set once a connect attempt has failed, so that the rest of the request
+     * does not spend the connect timeout again.
+     *
+     * @var bool
+     */
+    private static $down = false;
+
+    /**
+     * Test only: forgets the shared connection and the failure flag.
+     */
+    public static function resetForTests()
+    {
+        self::$connection = null;
+        self::$down = false;
+    }
+
+    /**
+     * Returns the connection shared by the whole request, built from
+     * valkey.ini on first use.
+     *
+     * After a failed connect an error is logged once and null is returned
+     * for the rest of the request, without another connect attempt.
+     *
+     * @return sevenxValkey|null
+     */
+    public static function connection()
+    {
+        if ( self::$connection !== null )
+            return self::$connection;
+        if ( self::$down )
+            return null;
+
+        try
+        {
+            $ini = eZINI::instance( 'valkey.ini' );
+            $configuration = (array) $ini->variable( 'ValkeySettings', 'DatabaseConnectionConfiguration' );
+            if ( isset( $configuration['port'] ) )
+                $configuration['port'] = (int) $configuration['port'];
+            foreach ( array( 'connectTimeout', 'readTimeout' ) as $key )
+            {
+                if ( isset( $configuration[$key] ) )
+                    $configuration[$key] = (float) $configuration[$key];
+            }
+
+            // php-redis 6 may connect in the constructor or lazily, so the
+            // constructor sits inside the guard as well.
+            self::$connection = new self( $configuration );
+        }
+        catch ( \Throwable $e )
+        {
+            self::$down = true;
+            self::$connection = null;
+            eZDebug::writeError( 'Cannot connect to the valkey server: ' . $e->getMessage(), __METHOD__ );
+        }
+
+        return self::$connection;
+    }
+
+    /**
      * Whether the installed php-redis extension is new enough (6.0 or newer).
      *
      * @return bool

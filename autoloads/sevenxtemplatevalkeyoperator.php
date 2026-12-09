@@ -50,10 +50,9 @@ class sevenxTemplateValkeyOperator
 
         if ( $operatorName == 'valkey' )
         {
-            $iniValkey = eZINI::instance( 'valkey.ini' );
-            $configuration = (array) $iniValkey->variable( "ValkeySettings", "DatabaseConnectionConfiguration" );
-
-            $valkeyDB = new sevenxValkey( $configuration );
+            $valkeyDB = sevenxValkey::connection();
+            if ( $valkeyDB === null )
+                return;
 
             $command = $namedParameters['function'];
             $commandParameters = $namedParameters['function_parameters'];
@@ -66,8 +65,6 @@ class sevenxTemplateValkeyOperator
             {
                 $inputValue = $result;
             }
-
-            $valkeyDB->close();
         }
     }
 

@@ -41,7 +41,7 @@ if ( !class_exists( 'Redis', false ) )
         /** @var array Answers for rawCommand(), keyed by upper-case command; used in order. */
         public static $answers = array();
 
-        /** @var RedisException|null Thrown by connect(). */
+        /** @var RedisException|null Thrown by the constructor and by connect(). */
         public static $connectException = null;
 
         /** @var array Exceptions thrown by rawCommand(), keyed by upper-case command. */
@@ -77,6 +77,8 @@ if ( !class_exists( 'Redis', false ) )
         {
             self::$constructorCount++;
             self::$constructorLog[] = $options;
+            if ( self::$connectException !== null )
+                throw self::$connectException;
         }
 
         public function connect( $host = null, $port = 6379, $timeout = 0.0 )
