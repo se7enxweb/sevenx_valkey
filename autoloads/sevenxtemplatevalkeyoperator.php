@@ -57,6 +57,13 @@ class sevenxTemplateValkeyOperator
             $command = $namedParameters['function'];
             $commandParameters = $namedParameters['function_parameters'];
             $commandOutput = $namedParameters['function_output'];
+
+            // Positional string arguments only: a hash must not become named arguments.
+            if ( $commandParameters === false || $commandParameters === null )
+                $commandParameters = array();
+            elseif ( !is_array( $commandParameters ) )
+                $commandParameters = array( $commandParameters );
+            $commandParameters = array_map( 'strval', array_values( $commandParameters ) );
             $commandParameters = array_merge( array( $command ), $commandParameters );
 
             $result = call_user_func_array(array($valkeyDB, "rawCommand"), $commandParameters );
