@@ -12,6 +12,9 @@ permissions:
 jobs:
   extension:
     uses: se7enxweb/.github/.github/workflows/extension-ci.yml@main
+    with:
+      # The unit tests use a Redis fake and run where the redis extension is not loaded.
+      phpunit: true
 
   integration:
     runs-on: ubuntu-latest
