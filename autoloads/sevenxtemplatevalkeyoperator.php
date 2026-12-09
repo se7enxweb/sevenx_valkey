@@ -76,9 +76,31 @@ class sevenxTemplateValkeyOperator
             $commandParameters = self::prefixKeys( $commandParameters, $keyMode, self::keyPrefix() );
             $commandParameters = array_merge( array( $command ), $commandParameters );
 
-            $result = call_user_func_array(array($valkeyDB, "rawCommand"), $commandParameters );
+            try
+            {
+                $result = call_user_func_array( array( $valkeyDB, 'rawCommand' ), $commandParameters );
+            }
+            catch ( \Throwable $e )
+            {
+                // Only the command name is logged: the arguments may hold data.
+                $name = substr( preg_replace( '/[^\x21-\x7e]/', '?', (string)$command ), 0, 40 );
+                eZDebug::writeError( "$operatorName: command '$name' failed: " . get_class( $e ), __METHOD__ );
+                try
+                {
+                    $stillConnected = $valkeyDB->isConnected();
+                }
+                catch ( \Throwable $ignored )
+                {
+                    $stillConnected = false;
+                }
+                if ( !$stillConnected )
+                    sevenxValkey::markDown();
+                if ( $commandOutput )
+                    $inputValue = null;
+                return;
+            }
 
-            if( $commandOutput )
+            if ( $commandOutput )
             {
                 $inputValue = $result;
             }

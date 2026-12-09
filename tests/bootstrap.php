@@ -55,6 +55,7 @@ if ( !class_exists( 'Redis', false ) )
             self::$answers = array();
             self::$connectException = null;
             self::$commandExceptions = array();
+            self::$connected = true;
         }
 
         /**
@@ -86,6 +87,14 @@ if ( !class_exists( 'Redis', false ) )
             if ( self::$connectException !== null )
                 throw self::$connectException;
             return true;
+        }
+
+        /** @var bool Answer of isConnected(). */
+        public static $connected = true;
+
+        public function isConnected()
+        {
+            return self::$connected;
         }
 
         public function close()

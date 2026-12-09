@@ -66,6 +66,16 @@ class sevenxValkey extends Redis
     }
 
     /**
+     * Gives up on the server for the rest of the request, for example after a
+     * command left the connection closed.
+     */
+    public static function markDown()
+    {
+        self::$connection = null;
+        self::$down = true;
+    }
+
+    /**
      * Returns the connection shared by the whole request, built from
      * valkey.ini on first use.
      *
