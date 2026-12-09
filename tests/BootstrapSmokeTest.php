@@ -14,7 +14,7 @@ class BootstrapSmokeTest extends TestCase
 {
     public function testBootstrapLoadsFakeAndClasses()
     {
-        $this->assertTrue( method_exists( 'Redis', 'resetFake' ), 'The fake Redis is loaded.' );
+        sevenxValkeyRequireFakeRedis( $this );
         $this->assertTrue( class_exists( 'sevenxTemplateValkeyOperator' ) );
         $this->assertTrue( class_exists( 'sevenxValkey' ) );
     }

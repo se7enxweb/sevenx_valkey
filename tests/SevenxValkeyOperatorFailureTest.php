@@ -14,6 +14,7 @@ class SevenxValkeyOperatorFailureTest extends TestCase
 {
     protected function setUp(): void
     {
+        sevenxValkeyRequireFakeRedis( $this );
         $this->resetAll();
         sevenxValkey::$versionProvider = function ()
         {
@@ -31,7 +32,7 @@ class SevenxValkeyOperatorFailureTest extends TestCase
 
     private function resetAll()
     {
-        Redis::resetFake();
+        sevenxValkeyResetFakeRedis();
         eZINI::resetValues();
         eZDebug::resetErrors();
         sevenxValkey::resetVersionProvider();

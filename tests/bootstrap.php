@@ -248,5 +248,26 @@ function sevenxValkeyLoadShippedSettings( $file = 'valkey.ini' )
     }
 }
 
+/**
+ * Skips a test that relies on the Redis fake when the real php-redis class is
+ * loaded instead (the fake is only defined if the real class is absent).
+ *
+ * @param \PHPUnit\Framework\TestCase $test
+ */
+function sevenxValkeyRequireFakeRedis( $test )
+{
+    if ( !method_exists( 'Redis', 'resetFake' ) )
+        $test->markTestSkipped( 'Needs the Redis fake, but the real php-redis extension is loaded.' );
+}
+
+/**
+ * Resets the Redis fake; does nothing when the real class is loaded.
+ */
+function sevenxValkeyResetFakeRedis()
+{
+    if ( method_exists( 'Redis', 'resetFake' ) )
+        Redis::resetFake();
+}
+
 require_once __DIR__ . '/../classes/sevenxvalkey.php';
 require_once __DIR__ . '/../autoloads/sevenxtemplatevalkeyoperator.php';

@@ -14,7 +14,8 @@ class SevenxValkeyVersionTest extends TestCase
 {
     protected function setUp(): void
     {
-        Redis::resetFake();
+        sevenxValkeyRequireFakeRedis( $this );
+        sevenxValkeyResetFakeRedis();
         eZINI::resetValues();
         eZDebug::resetErrors();
         sevenxValkey::resetVersionProvider();
@@ -23,7 +24,7 @@ class SevenxValkeyVersionTest extends TestCase
 
     protected function tearDown(): void
     {
-        Redis::resetFake();
+        sevenxValkeyResetFakeRedis();
         eZINI::resetValues();
         eZDebug::resetErrors();
         sevenxValkey::resetVersionProvider();
@@ -109,7 +110,7 @@ class SevenxValkeyVersionTest extends TestCase
     {
         foreach ( array( '10.0.0', '6.0.2' ) as $version )
         {
-            Redis::resetFake();
+            sevenxValkeyResetFakeRedis();
             eZDebug::resetErrors();
             sevenxValkey::resetForTests();
             $this->fakeVersion( $version );

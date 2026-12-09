@@ -14,6 +14,7 @@ class SevenxValkeyConnectionTest extends TestCase
 {
     protected function setUp(): void
     {
+        sevenxValkeyRequireFakeRedis( $this );
         $this->resetAll();
     }
 
@@ -24,7 +25,7 @@ class SevenxValkeyConnectionTest extends TestCase
 
     private function resetAll()
     {
-        Redis::resetFake();
+        sevenxValkeyResetFakeRedis();
         eZINI::resetValues();
         eZDebug::resetErrors();
         sevenxValkey::resetVersionProvider();
