@@ -164,6 +164,19 @@ class SevenxValkeyOperatorAllowListTest extends TestCase
         $this->assertCount( 1, eZDebug::errors() );
     }
 
+    public function testUnsetSettingIsLoggedOnce()
+    {
+        eZINI::resetValues();
+        eZINI::setValue( 'valkey.ini', 'ValkeySettings', 'DatabaseConnectionConfiguration',
+                         array( 'host' => 'valkey.example', 'port' => '6379' ) );
+
+        $this->runOperator( 'get', array( 'counter' ) );
+
+        $this->assertSame( 0, Redis::$constructorCount );
+        $this->assertCount( 1, eZDebug::errors() );
+        $this->assertStringContainsString( 'not allowed', eZDebug::errors()[0] );
+    }
+
     public function testKeyModesOfShippedList()
     {
         $this->assertSame( 'first', sevenxTemplateValkeyOperator::commandKeyMode( 'HSET' ) );

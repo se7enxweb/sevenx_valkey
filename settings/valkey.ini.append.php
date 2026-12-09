@@ -14,6 +14,9 @@ DatabaseConnectionConfiguration[readTimeout]=2.0
 # here is refused before a connection is opened. Commands acting on the whole
 # server or running code (FLUSHALL, CONFIG, EVAL, KEYS, SCRIPT, ...) are left
 # out on purpose. Add commands in settings/override/valkey.ini.append.php.
+# Do not add commands whose keys are at other positions (BLPOP, ZUNIONSTORE,
+# LMOVE, EVAL, OBJECT ...): no mode fits them, so with a KeyPrefix some of
+# their keys would be sent without the prefix.
 AllowedCommands[]
 AllowedCommands[get]=first
 AllowedCommands[set]=first

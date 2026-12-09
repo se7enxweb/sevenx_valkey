@@ -91,7 +91,7 @@ The value says where the command's key arguments are, which matters for the key 
 
 An entry with any other value counts as not allowed. The default list (strings, hashes, lists, sets, sorted sets, expiry and a few server-independent commands) is in settings/valkey.ini.append.php. Commands that act on the whole server or run code (FLUSHALL, CONFIG, EVAL, KEYS, SCRIPT, ...) are left out on purpose.
 
-Limitation: commands whose key arguments are not at the positions first, all or pairs, for example BLPOP, ZUNIONSTORE, LMOVE, EVAL or the OBJECT subcommands, cannot be expressed and are therefore not in the default list.
+Limitation: commands whose key arguments are not at the positions first, all or pairs, for example BLPOP, ZUNIONSTORE, LMOVE, EVAL or the OBJECT subcommands, cannot be expressed and are therefore not in the default list. Do not add them yourself: with a `KeyPrefix` some of their keys would be sent without the prefix.
 
 ### Key prefix
 
@@ -117,7 +117,10 @@ Call the operator as `valkey( command, arguments, output )`:
 
 - `get` of a missing key returns `false`. That is an answer, not an error.
 - With output on, the operator returns the answer of the server. A status reply such as the one of `set` is returned by php-redis as `true`, which a template prints as `1`; a missing key gives `false`. Pass `false` as third parameter to leave the template value untouched and print nothing.
-- If the server is down or the command fails, the operator returns nothing (with output on, the value is null) and writes an error to the debug log. The log names only the command, never its arguments.
+- If the server answers with an error (for example `incr` on a key holding text), the operator returns `false`, like for a missing key, and writes an error to the debug log naming the command and the error code (such as `ERR` or `WRONGTYPE`). A missing key is not logged.
+- If the server is down or the connection fails during the command, the operator returns nothing (with output on, the value is null) and writes an error to the debug log.
+- Parameters must be strings, numbers, booleans or null. If an array or an object is passed as a parameter (or inside the parameter list), nothing is sent, the operator returns `false` and writes an error to the debug log.
+- The log names only the command, never its arguments or values.
 
 ## Upgrading from 1.0.5
 

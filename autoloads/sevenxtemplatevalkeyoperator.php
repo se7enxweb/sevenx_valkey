@@ -59,31 +59,39 @@ class sevenxTemplateValkeyOperator
                 return;
             }
 
+            $command = $namedParameters['function'];
+            $commandOutput = $namedParameters['function_output'];
+            // Only the command name is logged: the arguments may hold data.
+            $name = substr( preg_replace( '/[^\x21-\x7e]/', '?', $command ), 0, 40 );
+
+            // Checked before connecting, like the command name.
+            $commandParameters = self::normaliseParameters( $namedParameters['function_parameters'] );
+            if ( $commandParameters === null )
+            {
+                eZDebug::writeError( "$operatorName: command '$name' was not sent: its parameters must be strings or numbers, not arrays or objects.", __METHOD__ );
+                if ( $commandOutput )
+                    $inputValue = false;
+                return;
+            }
+
             $valkeyDB = sevenxValkey::connection();
             if ( $valkeyDB === null )
                 return;
 
-            $command = $namedParameters['function'];
-            $commandParameters = $namedParameters['function_parameters'];
-            $commandOutput = $namedParameters['function_output'];
-
-            // Positional string arguments only: a hash must not become named arguments.
-            if ( $commandParameters === false || $commandParameters === null )
-                $commandParameters = array();
-            elseif ( !is_array( $commandParameters ) )
-                $commandParameters = array( $commandParameters );
-            $commandParameters = array_map( 'strval', array_values( $commandParameters ) );
             $commandParameters = self::prefixKeys( $commandParameters, $keyMode, self::keyPrefix() );
             $commandParameters = array_merge( array( $command ), $commandParameters );
 
             try
             {
+                // php-redis keeps the last error reply until it is cleared.
+                $valkeyDB->clearLastError();
                 $result = call_user_func_array( array( $valkeyDB, 'rawCommand' ), $commandParameters );
+                // An error reply comes back as false, as does a missing key; only
+                // the last error tells them apart.
+                $errorReply = $result === false ? $valkeyDB->getLastError() : null;
             }
             catch ( \Throwable $e )
             {
-                // Only the command name is logged: the arguments may hold data.
-                $name = substr( preg_replace( '/[^\x21-\x7e]/', '?', (string)$command ), 0, 40 );
                 eZDebug::writeError( "$operatorName: command '$name' failed: " . get_class( $e ), __METHOD__ );
                 try
                 {
@@ -100,11 +108,47 @@ class sevenxTemplateValkeyOperator
                 return;
             }
 
+            if ( is_string( $errorReply ) && $errorReply !== '' )
+            {
+                // Only the error code (ERR, WRONGTYPE, ...): the message may quote arguments.
+                $code = preg_match( '/^[A-Z][A-Z_]{0,30}/', $errorReply, $match ) ? $match[0] : 'an error';
+                eZDebug::writeError( "$operatorName: command '$name' failed: the server answered $code", __METHOD__ );
+                $valkeyDB->clearLastError();
+            }
+
             if ( $commandOutput )
             {
                 $inputValue = $result;
             }
         }
+    }
+
+    /**
+     * Turns the parameters given by the template into positional strings.
+     *
+     * false or null mean no parameters, a single value is one parameter, and
+     * the values of an array are taken in order with their keys ignored, so a
+     * hash never becomes named arguments. Arrays and objects (also those with
+     * __toString()) are not accepted as values.
+     *
+     * @param mixed $parameters Parameters as given by the template.
+     * @return string[]|null The parameters as strings; null if one is not a scalar.
+     */
+    public static function normaliseParameters( $parameters )
+    {
+        if ( $parameters === false || $parameters === null )
+            return array();
+        if ( !is_array( $parameters ) )
+            $parameters = array( $parameters );
+
+        $strings = array();
+        foreach ( $parameters as $parameter )
+        {
+            if ( $parameter !== null && !is_scalar( $parameter ) )
+                return null;
+            $strings[] = (string)$parameter;
+        }
+        return $strings;
     }
 
     /**
@@ -122,7 +166,11 @@ class sevenxTemplateValkeyOperator
         if ( !is_string( $command ) || $command === '' )
             return null;
 
-        $allowed = eZINI::instance( 'valkey.ini' )->variable( 'ValkeySettings', 'AllowedCommands' );
+        // hasVariable() first: the kernel logs every read of a missing setting.
+        $ini = eZINI::instance( 'valkey.ini' );
+        if ( !$ini->hasVariable( 'ValkeySettings', 'AllowedCommands' ) )
+            return null;
+        $allowed = $ini->variable( 'ValkeySettings', 'AllowedCommands' );
         if ( !is_array( $allowed ) )
             return null;
 
@@ -142,11 +190,14 @@ class sevenxTemplateValkeyOperator
     /**
      * Returns [ValkeySettings] KeyPrefix from valkey.ini.
      *
-     * @return string The prefix; '' if unset or not a scalar value.
+     * @return string The prefix; '' if unset or not a scalar value. A missing setting is not logged.
      */
     public static function keyPrefix()
     {
-        $prefix = eZINI::instance( 'valkey.ini' )->variable( 'ValkeySettings', 'KeyPrefix' );
+        $ini = eZINI::instance( 'valkey.ini' );
+        if ( !$ini->hasVariable( 'ValkeySettings', 'KeyPrefix' ) )
+            return '';
+        $prefix = $ini->variable( 'ValkeySettings', 'KeyPrefix' );
         // false is what a missing setting reads as; arrays have no string form.
         if ( !is_scalar( $prefix ) || is_bool( $prefix ) )
             return '';

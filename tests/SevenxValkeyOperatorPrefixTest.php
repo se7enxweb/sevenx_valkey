@@ -148,6 +148,16 @@ class SevenxValkeyOperatorPrefixTest extends TestCase
         $this->assertSame( array( 'a', '1', 'b', '2' ), $this->sent( 'mset', array( 'a', '1', 'b', '2' ) )['args'] );
     }
 
+    public function testUnsetPrefixCountsAsEmptyWithoutLogging()
+    {
+        eZINI::resetValues();
+        eZINI::setValue( 'valkey.ini', 'ValkeySettings', 'DatabaseConnectionConfiguration',
+                         array( 'host' => 'valkey.example', 'port' => '6379' ) );
+        eZINI::setValue( 'valkey.ini', 'ValkeySettings', 'AllowedCommands', array( 'set' => 'first' ) );
+
+        $this->assertSame( array( 'k', 'v' ), $this->sent( 'set', array( 'k', 'v' ) )['args'] );
+    }
+
     public function testNumericPrefixIsUsedAsString()
     {
         $this->setPrefix( 7 );

@@ -108,6 +108,50 @@ class SevenxValkeyOperatorFailureTest extends TestCase
         $this->assertSame( array(), eZDebug::errors() );
     }
 
+    public function testErrorReplyYieldsFalseAndLogsOnlyCommandAndErrorCode()
+    {
+        Redis::primeErrorReply( 'incr', "ERR value of 'secret-value' is not an integer" );
+
+        $this->assertFalse( $this->callOperator( 'incr', array( 'secret-key' ) ) );
+
+        $errors = eZDebug::errors();
+        $this->assertCount( 1, $errors );
+        $this->assertStringContainsString( "'incr'", $errors[0] );
+        $this->assertStringContainsString( 'ERR', $errors[0] );
+        $this->assertStringNotContainsString( 'secret', $errors[0] );
+    }
+
+    public function testErrorReplyKeepsTheConnection()
+    {
+        Redis::primeErrorReply( 'incr', 'WRONGTYPE Operation against a key holding the wrong kind of value' );
+        $this->callOperator( 'incr', array( 'a' ) );
+
+        Redis::primeAnswer( 'set', 'OK' );
+        $this->assertSame( 'OK', $this->callOperator( 'set', array( 'a', '1' ) ) );
+        $this->assertCount( 2, Redis::$rawCommandLog );
+        $this->assertSame( 1, Redis::$constructorCount );
+        $this->assertStringContainsString( 'WRONGTYPE', eZDebug::errors()[0] );
+    }
+
+    public function testFalseAnswerAfterAnErrorReplyIsNotLogged()
+    {
+        // php-redis keeps the last error until it is cleared.
+        Redis::primeErrorReply( 'incr', 'ERR value is not an integer or out of range' );
+        $this->callOperator( 'incr', array( 'a' ) );
+        Redis::primeAnswer( 'get', false );
+
+        $this->assertFalse( $this->callOperator( 'get', array( 'missing' ) ) );
+        $this->assertCount( 1, eZDebug::errors() );
+    }
+
+    public function testErrorReplyWithOutputOffLeavesInputValueUnchanged()
+    {
+        Redis::primeErrorReply( 'set', 'ERR syntax error' );
+
+        $this->assertSame( 'before', $this->callOperator( 'set', array( 'a', '1' ), false ) );
+        $this->assertCount( 1, eZDebug::errors() );
+    }
+
     public function testTwentyCallsWithFailedConnectConstructOnceAndLogOnce()
     {
         Redis::$connectException = new RedisException( 'Connection refused' );

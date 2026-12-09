@@ -33,8 +33,14 @@ jobs:
           extensions: redis
           tools: composer
       - name: Install PHPUnit
-        run: composer require --dev --no-interaction --no-progress "phpunit/phpunit:^13.0"
+        # The installer plugin is not needed to run the tests; without an
+        # allow-plugins entry Composer stops with an error.
+        run: |
+          composer config --no-plugins allow-plugins.se7enxweb/exponential-legacy-installer false
+          composer require --dev --no-interaction --no-progress "phpunit/phpunit:^13.0"
       - name: Run the suite against Valkey
         env:
           VALKEY_TEST_HOST: localhost
+          # Fail instead of skipping the integration test if Valkey or php-redis is missing.
+          VALKEY_TEST_REQUIRED: '1'
         run: vendor/bin/phpunit --no-coverage --do-not-cache-result -c phpunit.xml.dist

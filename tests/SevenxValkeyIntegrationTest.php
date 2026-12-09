@@ -13,7 +13,9 @@ use PHPUnit\Framework\TestCase;
 /**
  * Runs the operator against a real Valkey server and the real php-redis
  * extension. Skipped unless VALKEY_TEST_HOST is set (VALKEY_TEST_PORT
- * optional, default 6379) and the extension is loaded.
+ * optional, default 6379) and the extension is loaded. With
+ * VALKEY_TEST_REQUIRED=1 (as in CI) a missing host or extension fails the
+ * test instead of skipping it.
  */
 class SevenxValkeyIntegrationTest extends TestCase
 {
@@ -27,9 +29,9 @@ class SevenxValkeyIntegrationTest extends TestCase
     {
         $host = getenv( 'VALKEY_TEST_HOST' );
         if ( $host === false || $host === '' )
-            $this->markTestSkipped( 'VALKEY_TEST_HOST is not set.' );
+            $this->skipOrFail( 'VALKEY_TEST_HOST is not set.' );
         if ( !extension_loaded( 'redis' ) || method_exists( 'Redis', 'resetFake' ) )
-            $this->markTestSkipped( 'The real php-redis extension is not loaded.' );
+            $this->skipOrFail( 'The real php-redis extension is not loaded.' );
 
         $port = getenv( 'VALKEY_TEST_PORT' );
         $port = ( $port === false || $port === '' ) ? 6379 : (int)$port;
@@ -44,6 +46,16 @@ class SevenxValkeyIntegrationTest extends TestCase
         eZINI::setValue( 'valkey.ini', 'ValkeySettings', 'KeyPrefix', $this->prefix );
 
         $this->admin = new Redis( array( 'host' => $host, 'port' => $port, 'connectTimeout' => 2.5 ) );
+    }
+
+    /**
+     * Skips the test, or fails it when VALKEY_TEST_REQUIRED=1 says it must run.
+     */
+    private function skipOrFail( $reason )
+    {
+        if ( getenv( 'VALKEY_TEST_REQUIRED' ) === '1' )
+            $this->fail( $reason . ' VALKEY_TEST_REQUIRED=1 needs the integration test to run.' );
+        $this->markTestSkipped( $reason );
     }
 
     protected function tearDown(): void
@@ -97,7 +109,7 @@ class SevenxValkeyIntegrationTest extends TestCase
         $this->assertSame( 'x', $this->admin->get( $this->prefix . 'keep' ) );
     }
 
-    public function testErrorReplyYieldsFalse()
+    public function testErrorReplyYieldsFalseAndIsLogged()
     {
         $this->execute( 'set', array( 'text', 'not a number' ) );
         $this->assertSame( array(), eZDebug::errors() );
@@ -107,6 +119,21 @@ class SevenxValkeyIntegrationTest extends TestCase
         // php-redis answers a server error reply with false instead of throwing.
         $this->assertFalse( $value );
         $this->assertSame( 'not a number', $this->admin->get( $this->prefix . 'text' ) );
+        $errors = eZDebug::errors();
+        $this->assertCount( 1, $errors );
+        $this->assertStringContainsString( "'incr'", $errors[0] );
+        $this->assertStringContainsString( 'ERR', $errors[0] );
+        $this->assertStringNotContainsString( 'text', $errors[0] );
+
+        // The error is not carried over to the next false answer.
+        $this->assertFalse( $this->execute( 'get', array( 'missing' ) ) );
+        $this->assertCount( 1, eZDebug::errors() );
+    }
+
+    public function testMissingKeyYieldsFalseWithoutLogging()
+    {
+        $this->assertFalse( $this->execute( 'get', array( 'missing' ) ) );
+        $this->assertSame( array(), eZDebug::errors() );
     }
 
     public function testDelWithTwoKeysRoundTrip()

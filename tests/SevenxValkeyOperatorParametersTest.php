@@ -76,6 +76,58 @@ class SevenxValkeyOperatorParametersTest extends TestCase
         $this->assertSame( array( '1', '2' ), Redis::$rawCommandLog[0]['args'] );
     }
 
+    public function testScalarListValuesOfEveryTypeAreSent()
+    {
+        $this->runOperator( 'mget', array( null, true, false, 1.5, 'x' ) );
+        $this->assertSame( array( '', '1', '', '1.5', 'x' ), Redis::$rawCommandLog[0]['args'] );
+        $this->assertSame( array(), eZDebug::errors() );
+    }
+
+    public static function nonScalarProvider()
+    {
+        $stringable = new class
+        {
+            public function __toString(): string
+            {
+                return 'secret-value';
+            }
+        };
+        return array(
+            'object' => array( new stdClass() ),
+            'stringable object' => array( $stringable ),
+            'object in list' => array( array( 'a', new stdClass() ) ),
+            'stringable in list' => array( array( 'a', $stringable ) ),
+            'nested list' => array( array( 'a', array( 'secret-value' ) ) ),
+        );
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider( 'nonScalarProvider' )]
+    public function testNonScalarParameterIsRefusedBeforeConnecting( $parameters )
+    {
+        $this->assertFalse( $this->runOperator( 'set', $parameters ) );
+
+        $this->assertSame( 0, Redis::$constructorCount );
+        $this->assertSame( array(), Redis::$rawCommandLog );
+        $errors = eZDebug::errors();
+        $this->assertCount( 1, $errors );
+        $this->assertStringContainsString( "'set'", $errors[0] );
+        $this->assertStringNotContainsString( 'secret', $errors[0] );
+    }
+
+    public function testNonScalarParameterWithOutputOffLeavesInputValueUnchanged()
+    {
+        $operator = new sevenxTemplateValkeyOperator();
+        $value = 'before';
+        $operator->modify( null, 'valkey', array(), '', '', $value,
+                           array( 'function' => 'set',
+                                  'function_parameters' => array( 'a', array( 'b' ) ),
+                                  'function_output' => false ),
+                           array() );
+
+        $this->assertSame( 'before', $value );
+        $this->assertCount( 1, eZDebug::errors() );
+    }
+
     public function testHashKeysAreIgnored()
     {
         $this->runOperator( 'set', array( 'x' => 'k', 'y' => 'v' ) );

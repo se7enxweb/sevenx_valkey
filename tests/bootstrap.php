@@ -47,6 +47,15 @@ if ( !class_exists( 'Redis', false ) )
         /** @var array Exceptions thrown by rawCommand(), keyed by upper-case command. */
         public static $commandExceptions = array();
 
+        /** @var array Error replies of rawCommand(), keyed by upper-case command. */
+        public static $errorReplies = array();
+
+        /**
+         * @var string|null Last error reply, as php-redis keeps it: it stays
+         * set across later commands until clearLastError() is called.
+         */
+        public static $lastError = null;
+
         public static function resetFake()
         {
             self::$constructorLog = array();
@@ -55,6 +64,8 @@ if ( !class_exists( 'Redis', false ) )
             self::$answers = array();
             self::$connectException = null;
             self::$commandExceptions = array();
+            self::$errorReplies = array();
+            self::$lastError = null;
             self::$connected = true;
         }
 
@@ -72,6 +83,26 @@ if ( !class_exists( 'Redis', false ) )
         public static function primeCommandException( $command, RedisException $exception )
         {
             self::$commandExceptions[strtoupper( $command )] = $exception;
+        }
+
+        /**
+         * Makes rawCommand() answer $command with an error reply: like
+         * php-redis it returns false and keeps $message as the last error.
+         */
+        public static function primeErrorReply( $command, $message )
+        {
+            self::$errorReplies[strtoupper( $command )] = $message;
+        }
+
+        public function getLastError()
+        {
+            return self::$lastError;
+        }
+
+        public function clearLastError()
+        {
+            self::$lastError = null;
+            return true;
         }
 
         public function __construct( $options = null )
@@ -113,6 +144,11 @@ if ( !class_exists( 'Redis', false ) )
             $key = strtoupper( $command );
             if ( isset( self::$commandExceptions[$key] ) )
                 throw self::$commandExceptions[$key];
+            if ( isset( self::$errorReplies[$key] ) )
+            {
+                self::$lastError = self::$errorReplies[$key];
+                return false;
+            }
             if ( !empty( self::$answers[$key] ) )
                 return array_shift( self::$answers[$key] );
             return true;
@@ -158,9 +194,18 @@ if ( !class_exists( 'eZINI', false ) )
                 && array_key_exists( $key, self::$values[$this->file][$section] );
         }
 
+        /**
+         * Like the kernel, a missing setting reads as false and writes an
+         * error to the debug log.
+         */
         public function variable( $section, $key )
         {
-            return self::$values[$this->file][$section][$key] ?? false;
+            if ( !$this->hasVariable( $section, $key ) )
+            {
+                eZDebug::writeError( "Undefined variable: '$key' in group '$section'" );
+                return false;
+            }
+            return self::$values[$this->file][$section][$key];
         }
     }
 }
