@@ -23,8 +23,9 @@ if ( !class_exists( 'Redis', false ) )
      * answers from primed values.
      *
      * The extension version cannot be faked from here, because
-     * phpversion('Redis') is a native call. sevenxValkey gets a seam for it
-     * in a later step; until then tests must not depend on the version.
+     * phpversion('redis') is a native call. Tests set
+     * sevenxValkey::$versionProvider instead and call
+     * sevenxValkey::resetVersionProvider() when they are done.
      */
     class Redis
     {

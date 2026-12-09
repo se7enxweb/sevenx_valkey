@@ -26,9 +26,6 @@ class sevenxTemplateValkeyOperator
     public function __construct( $valkeyName = "valkey" )
     {
         $this->Operators = array( $valkeyName );
-
-        if ( class_exists( 'Redis' ) )
-            $this->isValkeySupported = true;
     }
 
     function operatorTemplateHints()
@@ -45,9 +42,9 @@ class sevenxTemplateValkeyOperator
     function modify( $tpl, $operatorName, $operatorParameters, $rootNamespace, $currentNamespace, &$inputValue, $namedParameters,
                      $placement )
     {
-        if ( !$this->isValkeySupported )
+        if ( !class_exists( 'Redis' ) || !sevenxValkey::isSupported() )
         {
-            eZDebug::writeError( "$operatorName cannot be used since the following Valkey / Redis functions are missing." );
+            eZDebug::writeError( "$operatorName cannot be used: it requires the php-redis extension, version 6.0 or newer." );
             return;
         }
 
@@ -56,15 +53,7 @@ class sevenxTemplateValkeyOperator
             $iniValkey = eZINI::instance( 'valkey.ini' );
             $configuration = (array) $iniValkey->variable( "ValkeySettings", "DatabaseConnectionConfiguration" );
 
-            if ( phpversion('Redis') >= 6 )
-            {
-                $valkeyDB = new sevenxValkey($configuration);
-            }
-            else
-            {
-                $valkeyDB = new sevenxValkey();
-                $valkeyDB->connect( $configuration['host'], $configuration['port'] );
-            }
+            $valkeyDB = new sevenxValkey( $configuration );
 
             $command = $namedParameters['function'];
             $commandParameters = $namedParameters['function_parameters'];
@@ -119,8 +108,6 @@ class sevenxTemplateValkeyOperator
     /// \privatesection
     /// The operator array
     public $Operators;
-    /// Whether valkey client class is supported
-    public $isValkeySupported;
 }
 
 ?>
