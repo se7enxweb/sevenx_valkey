@@ -1,8 +1,8 @@
 ## 7x Valkey Solution for eZ Publish
 
-sevenx_valkey is an extension that allows the integration of the Redis Compabible Databases like Valkey, Redis, DragonflyDB to be accessed in your eZ Publish Templates and Modules.
+sevenx_valkey is an extension that allows the integration of the Redis Compatible Databases like Valkey, Redis, DragonflyDB to be accessed in your eZ Publish Templates and Modules.
 
-Version: 1.0.0
+Version: 1.0.6
 
 ![7x-Valkey-Now-Available-2024-09](https://github.com/user-attachments/assets/fe1da3c1-d413-4c73-9e09-537ca628a9a0)
 

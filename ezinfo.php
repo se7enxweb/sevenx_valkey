@@ -8,12 +8,12 @@
  * @package sevenx_valkey
  */
 
-class sevenxthemessimpleInfo
+class sevenx_valkeyInfo
 {
     public static function info()
     {
         return array( 'Name' => "<a href='https://github.com/se7enxweb/sevenx_valkey'>7x Valkey</a>",
-                      'Version' => "1.0.5",
+                      'Version' => "1.0.6",
                       'Official status' => "Supported",
                       'Copyright' => "Copyright (C) 1998 - 2026 Exponential Foundation and 7x; All rights reserved.",
                       'License' => "GNU General Public License v2.0 (or later)",

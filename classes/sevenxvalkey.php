@@ -9,11 +9,10 @@
  */
 
 /*!
-  \class sevenxValkey eztemplateimageoperator.php
-  \ingroup eZTemplateOperators
-  \brief Valkey Database Commands and Parameters Supported using operator "valkey"
+  \class sevenxValkey sevenxvalkey.php
+  \brief Redis connection class for Valkey compatible servers
 
-  This operator allows a connection to a valkey compatible database to run arbatrary commands
+  Extends the php-redis Redis class with connection handling for the "valkey" template operator.
 */
 
 class sevenxValkey extends Redis
@@ -134,7 +133,7 @@ class sevenxValkey extends Redis
     /**
      * Initializes the valkey / redis class.
      *
-     * @param array $configuration php-redis 6 connection options
+     * @param array $configuration php-redis connection options (php-redis 6 or newer)
      */
     public function __construct( $configuration = array() )
     {

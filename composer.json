@@ -13,11 +13,13 @@
             "role": "Developer"
         }
     ],
-    "minimum-stability": "dev",
     "require": {
-        "php": ">=5.0.0",
-        "ext-redis": "*",
+        "php": ">=8.0",
+        "ext-redis": ">=6.0",
         "se7enxweb/exponential-legacy-installer": "^2.2.6"
+    },
+    "autoload": {
+        "classmap": [ "classes/", "autoloads/" ]
     },
     "extra": {
         "exponential": { "status": "supported" },

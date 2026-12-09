@@ -9,11 +9,11 @@
  */
 
 /*!
-  \class sevenxTemplateValkeyOperator eztemplateimageoperator.php
+  \class sevenxTemplateValkeyOperator sevenxtemplatevalkeyoperator.php
   \ingroup eZTemplateOperators
   \brief Valkey Database Commands and Parameters Supported using operator "valkey"
 
-  This operator allows a connection to a valkey compatible database to run arbatrary commands
+  This operator allows a connection to a valkey compatible database to run the commands allowed in valkey.ini
 */
 
 class sevenxTemplateValkeyOperator
@@ -21,7 +21,7 @@ class sevenxTemplateValkeyOperator
     /**
      * Initializes the valkey operator with the operator name $name.
      *
-     * @param string $valkeyName
+     * @param string $valkeyName Name under which the operator is registered.
      */
     public function __construct( $valkeyName = "valkey" )
     {
