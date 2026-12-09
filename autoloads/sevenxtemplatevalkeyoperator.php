@@ -50,6 +50,14 @@ class sevenxTemplateValkeyOperator
 
         if ( $operatorName == 'valkey' )
         {
+            // Checked before connecting: a refused command must not open a connection.
+            if ( self::commandKeyMode( $namedParameters['function'] ) === null )
+            {
+                $name = is_string( $namedParameters['function'] ) ? $namedParameters['function'] : gettype( $namedParameters['function'] );
+                eZDebug::writeError( "$operatorName: command '$name' is not allowed; add it to [ValkeySettings] AllowedCommands in valkey.ini." );
+                return;
+            }
+
             $valkeyDB = sevenxValkey::connection();
             if ( $valkeyDB === null )
                 return;
@@ -74,6 +82,41 @@ class sevenxTemplateValkeyOperator
             }
         }
     }
+
+    /**
+     * Returns the key position mode of an allowed command.
+     *
+     * Reads [ValkeySettings] AllowedCommands in valkey.ini. Names are compared
+     * lower-case. A command that is not listed, or listed with a mode other
+     * than first, all, pairs or none, counts as not allowed.
+     *
+     * @param mixed $command Command name as given by the template.
+     * @return string|null 'first', 'all', 'pairs' or 'none'; null if not allowed.
+     */
+    public static function commandKeyMode( $command )
+    {
+        if ( !is_string( $command ) || $command === '' )
+            return null;
+
+        $allowed = eZINI::instance( 'valkey.ini' )->variable( 'ValkeySettings', 'AllowedCommands' );
+        if ( !is_array( $allowed ) )
+            return null;
+
+        $name = strtolower( $command );
+        $mode = null;
+        foreach ( $allowed as $listedName => $listedMode )
+        {
+            // Entries without a name (the "AllowedCommands[]" line) are ignored.
+            if ( !is_string( $listedName ) || strtolower( $listedName ) !== $name )
+                continue;
+            $mode = is_string( $listedMode ) ? strtolower( trim( $listedMode ) ) : null;
+        }
+
+        return in_array( $mode, self::KEY_MODES, true ) ? $mode : null;
+    }
+
+    /// Valid values of AllowedCommands entries.
+    const KEY_MODES = array( 'first', 'all', 'pairs', 'none' );
 
     /*!
      Returns the operators in this class.

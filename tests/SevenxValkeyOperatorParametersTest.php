@@ -19,6 +19,7 @@ class SevenxValkeyOperatorParametersTest extends TestCase
         {
             return '6.0.2';
         };
+        sevenxValkeyLoadShippedSettings();
         eZINI::setValue( 'valkey.ini', 'ValkeySettings', 'DatabaseConnectionConfiguration',
                          array( 'host' => 'valkey.example', 'port' => '6379' ) );
     }

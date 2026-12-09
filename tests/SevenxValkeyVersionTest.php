@@ -66,6 +66,7 @@ class SevenxValkeyVersionTest extends TestCase
 
     private function runOperator( &$value )
     {
+        sevenxValkeyLoadShippedSettings();
         eZINI::setValue( 'valkey.ini', 'ValkeySettings', 'DatabaseConnectionConfiguration',
                          array( 'host' => 'valkey.example', 'port' => 6380 ) );
         $operator = new sevenxTemplateValkeyOperator();

@@ -183,5 +183,61 @@ if ( !class_exists( 'eZDebug', false ) )
     }
 }
 
+/**
+ * Primes the eZINI double with the settings this package ships, so tests run
+ * against the real defaults rather than a copy of them.
+ *
+ * Understands the subset of the INI syntax the shipped file uses: sections,
+ * "Key=value", "Key[]" (empty array), "Key[]=value" and "Key[name]=value".
+ *
+ * @param string $file INI file name below settings/, without ".append.php".
+ */
+function sevenxValkeyLoadShippedSettings( $file = 'valkey.ini' )
+{
+    $path = __DIR__ . '/../settings/' . $file . '.append.php';
+    $text = file_get_contents( $path );
+    if ( $text === false )
+        throw new RuntimeException( "Cannot read $path" );
+
+    $values = array();
+    $section = null;
+    foreach ( preg_split( '/\R/', $text ) as $line )
+    {
+        $line = trim( $line );
+        if ( $line === '' || $line[0] === '#' || strpos( $line, '<?php' ) === 0 || strpos( $line, '*/' ) === 0 )
+            continue;
+        if ( preg_match( '/^\[(.+)\]$/', $line, $match ) )
+        {
+            $section = $match[1];
+            continue;
+        }
+        if ( $section === null )
+            continue;
+        if ( preg_match( '/^([A-Za-z0-9_]+)\[\]$/', $line, $match ) )
+        {
+            $values[$section][$match[1]] = array();
+        }
+        elseif ( preg_match( '/^([A-Za-z0-9_]+)\[([^\]]*)\]=(.*)$/', $line, $match ) )
+        {
+            if ( $match[2] === '' )
+                $values[$section][$match[1]][] = $match[3];
+            else
+                $values[$section][$match[1]][$match[2]] = $match[3];
+        }
+        elseif ( preg_match( '/^([A-Za-z0-9_]+)=(.*)$/', $line, $match ) )
+        {
+            $values[$section][$match[1]] = $match[2];
+        }
+    }
+
+    foreach ( $values as $sectionName => $variables )
+    {
+        foreach ( $variables as $key => $value )
+        {
+            eZINI::setValue( $file, $sectionName, $key, $value );
+        }
+    }
+}
+
 require_once __DIR__ . '/../classes/sevenxvalkey.php';
 require_once __DIR__ . '/../autoloads/sevenxtemplatevalkeyoperator.php';
