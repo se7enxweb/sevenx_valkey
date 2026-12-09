@@ -1,0 +1,184 @@
+<?php
+/**
+ * Test bootstrap: doubles for the Redis extension and the kernel classes
+ * the package touches, so the suite runs without a Redis/Valkey server.
+ *
+ * @copyright Copyright (C) 1998 - 2026 Exponential Foundation and 7x; All rights reserved.
+ * @license For full copyright and license information view LICENSE file distributed with this source code.
+ * @version //autogentag//
+ * @package sevenx_valkey
+ */
+
+if ( !class_exists( 'RedisException', false ) )
+{
+    class RedisException extends Exception
+    {
+    }
+}
+
+if ( !class_exists( 'Redis', false ) )
+{
+    /**
+     * Fake of the phpredis class. It records what the code under test does and
+     * answers from primed values.
+     *
+     * The extension version cannot be faked from here, because
+     * phpversion('Redis') is a native call. sevenxValkey gets a seam for it
+     * in a later step; until then tests must not depend on the version.
+     */
+    class Redis
+    {
+        /** @var array[] Options passed to each constructor call. */
+        public static $constructorLog = array();
+
+        /** @var int Number of constructor calls. */
+        public static $constructorCount = 0;
+
+        /** @var array[] Each entry: array( 'command' => string, 'args' => array ). */
+        public static $rawCommandLog = array();
+
+        /** @var array Answers for rawCommand(), keyed by upper-case command; used in order. */
+        public static $answers = array();
+
+        /** @var RedisException|null Thrown by connect(). */
+        public static $connectException = null;
+
+        /** @var array Exceptions thrown by rawCommand(), keyed by upper-case command. */
+        public static $commandExceptions = array();
+
+        public static function resetFake()
+        {
+            self::$constructorLog = array();
+            self::$constructorCount = 0;
+            self::$rawCommandLog = array();
+            self::$answers = array();
+            self::$connectException = null;
+            self::$commandExceptions = array();
+        }
+
+        /**
+         * Queues an answer for the next rawCommand() call of $command.
+         */
+        public static function primeAnswer( $command, $answer )
+        {
+            self::$answers[strtoupper( $command )][] = $answer;
+        }
+
+        /**
+         * Makes rawCommand() throw for $command.
+         */
+        public static function primeCommandException( $command, RedisException $exception )
+        {
+            self::$commandExceptions[strtoupper( $command )] = $exception;
+        }
+
+        public function __construct( $options = null )
+        {
+            self::$constructorCount++;
+            self::$constructorLog[] = $options;
+        }
+
+        public function connect( $host = null, $port = 6379, $timeout = 0.0 )
+        {
+            if ( self::$connectException !== null )
+                throw self::$connectException;
+            return true;
+        }
+
+        public function close()
+        {
+            return true;
+        }
+
+        public function ping( $message = null )
+        {
+            return true;
+        }
+
+        public function rawCommand( $command, ...$args )
+        {
+            self::$rawCommandLog[] = array( 'command' => $command, 'args' => $args );
+            $key = strtoupper( $command );
+            if ( isset( self::$commandExceptions[$key] ) )
+                throw self::$commandExceptions[$key];
+            if ( !empty( self::$answers[$key] ) )
+                return array_shift( self::$answers[$key] );
+            return true;
+        }
+    }
+}
+
+if ( !class_exists( 'eZINI', false ) )
+{
+    /**
+     * Minimal INI double with settable values per file, section and key.
+     */
+    class eZINI
+    {
+        /** @var array file => section => key => value */
+        public static $values = array();
+
+        public static function resetValues()
+        {
+            self::$values = array();
+        }
+
+        public static function setValue( $file, $section, $key, $value )
+        {
+            self::$values[$file][$section][$key] = $value;
+        }
+
+        public static function instance( $file = 'site.ini' )
+        {
+            return new self( $file );
+        }
+
+        protected $file;
+
+        public function __construct( $file = 'site.ini' )
+        {
+            $this->file = $file;
+        }
+
+        public function hasVariable( $section, $key )
+        {
+            return isset( self::$values[$this->file][$section] )
+                && array_key_exists( $key, self::$values[$this->file][$section] );
+        }
+
+        public function variable( $section, $key )
+        {
+            return self::$values[$this->file][$section][$key] ?? false;
+        }
+    }
+}
+
+if ( !class_exists( 'eZDebug', false ) )
+{
+    /**
+     * Minimal debug double that collects error messages.
+     */
+    class eZDebug
+    {
+        /** @var string[] */
+        private static $errors = array();
+
+        public static function writeError( $string, $label = '', $backgroundClass = '' )
+        {
+            self::$errors[] = (string)$string;
+        }
+
+        public static function errors()
+        {
+            return self::$errors;
+        }
+
+        public static function resetErrors()
+        {
+            self::$errors = array();
+        }
+    }
+}
+
+require_once __DIR__ . '/../classes/sevenxvalkey.php';
+require_once __DIR__ . '/../autoloads/sevenxtemplatevalkeyoperator.php';
