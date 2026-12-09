@@ -76,6 +76,8 @@ AllowedCommands[ping]=none
 AllowedCommands[echo]=none
 AllowedCommands[time]=none
 
+# Prepended to every key argument (by the positions above) and to nothing else,
+# so several sites can share one server. Empty: keys are sent unchanged.
 KeyPrefix=
 
 */ ?>

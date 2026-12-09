@@ -51,7 +51,8 @@ class sevenxTemplateValkeyOperator
         if ( $operatorName == 'valkey' )
         {
             // Checked before connecting: a refused command must not open a connection.
-            if ( self::commandKeyMode( $namedParameters['function'] ) === null )
+            $keyMode = self::commandKeyMode( $namedParameters['function'] );
+            if ( $keyMode === null )
             {
                 $name = is_string( $namedParameters['function'] ) ? $namedParameters['function'] : gettype( $namedParameters['function'] );
                 eZDebug::writeError( "$operatorName: command '$name' is not allowed; add it to [ValkeySettings] AllowedCommands in valkey.ini." );
@@ -72,6 +73,7 @@ class sevenxTemplateValkeyOperator
             elseif ( !is_array( $commandParameters ) )
                 $commandParameters = array( $commandParameters );
             $commandParameters = array_map( 'strval', array_values( $commandParameters ) );
+            $commandParameters = self::prefixKeys( $commandParameters, $keyMode, self::keyPrefix() );
             $commandParameters = array_merge( array( $command ), $commandParameters );
 
             $result = call_user_func_array(array($valkeyDB, "rawCommand"), $commandParameters );
@@ -113,6 +115,48 @@ class sevenxTemplateValkeyOperator
         }
 
         return in_array( $mode, self::KEY_MODES, true ) ? $mode : null;
+    }
+
+    /**
+     * Returns [ValkeySettings] KeyPrefix from valkey.ini.
+     *
+     * @return string The prefix; '' if unset or not a scalar value.
+     */
+    public static function keyPrefix()
+    {
+        $prefix = eZINI::instance( 'valkey.ini' )->variable( 'ValkeySettings', 'KeyPrefix' );
+        // false is what a missing setting reads as; arrays have no string form.
+        if ( !is_scalar( $prefix ) || is_bool( $prefix ) )
+            return '';
+        return (string)$prefix;
+    }
+
+    /**
+     * Prepends the prefix to the key arguments of a command.
+     *
+     * php-redis applies its own prefix option only to typed methods, not to
+     * rawCommand(), so the operator prefixes keys itself by their position.
+     *
+     * @param string[] $arguments Command arguments without the command name.
+     * @param string $keyMode 'first', 'all', 'pairs' or 'none'.
+     * @param string $prefix Prefix to prepend; '' leaves the arguments unchanged.
+     * @return string[]
+     */
+    public static function prefixKeys( array $arguments, $keyMode, $prefix )
+    {
+        if ( $prefix === '' )
+            return $arguments;
+
+        foreach ( $arguments as $index => $argument )
+        {
+            if ( ( $keyMode === 'first' && $index === 0 )
+                 || $keyMode === 'all'
+                 || ( $keyMode === 'pairs' && $index % 2 === 0 ) )
+            {
+                $arguments[$index] = $prefix . $argument;
+            }
+        }
+        return $arguments;
     }
 
     /// Valid values of AllowedCommands entries.
