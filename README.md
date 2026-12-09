@@ -116,7 +116,7 @@ Call the operator as `valkey( command, arguments, output )`:
 ### Return values
 
 - `get` of a missing key returns `false`. That is an answer, not an error.
-- With output on, the operator returns the answer of the server. A write command such as `set` therefore prints `OK`; pass `false` as third parameter to print nothing.
+- With output on, the operator returns the answer of the server. A status reply such as the one of `set` is returned by php-redis as `true`, which a template prints as `1`; a missing key gives `false`. Pass `false` as third parameter to leave the template value untouched and print nothing.
 - If the server is down or the command fails, the operator returns nothing (with output on, the value is null) and writes an error to the debug log. The log names only the command, never its arguments.
 
 ## Upgrading from 1.0.5
