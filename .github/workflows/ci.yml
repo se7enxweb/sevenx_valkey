@@ -12,3 +12,38 @@ permissions:
 jobs:
   extension:
     uses: se7enxweb/.github/.github/workflows/extension-ci.yml@main
+    with:
+      # The unit tests use a Redis fake and run where the redis extension is not loaded.
+      phpunit: true
+
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      valkey:
+        image: valkey/valkey:8
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: redis
+          tools: composer
+      - name: Install PHPUnit
+        # The installer plugin is not needed to run the tests; without an
+        # allow-plugins entry Composer stops with an error.
+        run: |
+          composer config --no-plugins allow-plugins.se7enxweb/exponential-legacy-installer false
+          composer require --dev --no-interaction --no-progress "phpunit/phpunit:^13.0"
+      - name: Run the suite against Valkey
+        env:
+          VALKEY_TEST_HOST: localhost
+          # Fail instead of skipping the integration test if Valkey or php-redis is missing.
+          VALKEY_TEST_REQUIRED: '1'
+        run: vendor/bin/phpunit --no-coverage --do-not-cache-result -c phpunit.xml.dist
