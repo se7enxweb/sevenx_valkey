@@ -186,4 +186,27 @@ class SevenxValkeyOperatorFailureTest extends TestCase
         $this->assertSame( 'before', $this->callOperator( 'set', array( 'a', '1' ), false ) );
         $this->assertCount( 1, eZDebug::errors() );
     }
+
+    public function testServerDownYieldsNullForEveryLaterCallWithOutputOn()
+    {
+        Redis::$connectException = new RedisException( 'Connection refused' );
+
+        $this->assertNull( $this->callOperator( 'get', array( 'a' ) ) );
+        $this->assertNull( $this->callOperator( 'ping' ) );
+        $this->assertSame( 'before', $this->callOperator( 'set', array( 'a', '1' ), false ) );
+
+        $this->assertSame( 1, Redis::$constructorCount );
+        $this->assertSame( array(), Redis::$rawCommandLog );
+        $this->assertCount( 1, eZDebug::errors() );
+    }
+
+    public function testServerLostDuringRequestYieldsNullForLaterCalls()
+    {
+        Redis::$connected = false;
+        Redis::primeCommandException( 'get', new RedisException( 'went away' ) );
+
+        $this->assertNull( $this->callOperator( 'get', array( 'a' ) ) );
+        $this->assertNull( $this->callOperator( 'get', array( 'b' ) ) );
+        $this->assertCount( 1, Redis::$rawCommandLog );
+    }
 }
