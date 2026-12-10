@@ -1,8 +1,8 @@
 {
     "name": "se7enxweb/sevenx_valkey",
-    "description": "eZ Publish Legacy extension which provides a simple solution for extending the default eZ Publish to provide for Valkey, DragonflyDB, Redis Database support. Great for smart developers!",
+    "description": "Exponential extension providing the valkey template operator for Valkey, Redis and DragonflyDB servers, with an allow-list of commands and an optional key prefix.",
     "type": "exponential-extension",
-    "keywords": [ "eZ Publish", "eZ Publish Legacy", "eZ Publish Platform", "Valkey", "Redis", "DragonflyDB", "Value Key Store", "extension" ],
+    "keywords": [ "Exponential", "eZ Publish", "eZ Publish Legacy", "eZ Publish Platform", "Valkey", "Redis", "DragonflyDB", "Value Key Store", "extension" ],
     "homepage": "https://github.com/se7enxweb/sevenx_valkey",
     "license": "GPL-2.0-or-later",
     "authors": [

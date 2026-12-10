@@ -1,6 +1,6 @@
-## 7x Valkey Solution for eZ Publish
+## 7x Valkey Solution for Exponential
 
-sevenx_valkey is an extension that allows the integration of the Redis Compatible Databases like Valkey, Redis, DragonflyDB to be accessed in your eZ Publish Templates and Modules.
+sevenx_valkey is an extension that allows the integration of the Redis Compatible Databases like Valkey, Redis, DragonflyDB to be accessed in your Exponential templates and modules (Exponential was formerly known as eZ Publish).
 
 Version: 1.0.6
 
@@ -41,7 +41,7 @@ Here are some common use cases:
 
 ## Installation
 
-Version 1.0.6. Follow these steps to add the sevenx_valkey template operator extension to your eZ publish installation:
+Version 1.0.6. Follow these steps to add the sevenx_valkey template operator extension to your Exponential installation:
 
   1) Extract the archive into the extension/ directory (or install it with Composer).
 
@@ -89,7 +89,7 @@ The value says where the command's key arguments are, which matters for the key 
 - `pairs`: every other argument starting with the first is a key (MSET).
 - `none`: no argument is a key (PING, ECHO, TIME).
 
-An entry with any other value counts as not allowed. The default list (strings, hashes, lists, sets, sorted sets, expiry and a few server-independent commands) is in settings/valkey.ini.append.php. Commands that act on the whole server or run code (FLUSHALL, CONFIG, EVAL, KEYS, SCRIPT, ...) are left out on purpose.
+An entry with any other value (also an empty one) counts as not allowed. The default list of 60 commands (strings, hashes, lists, sets, sorted sets, expiry and a few server-independent commands) is in settings/valkey.ini.append.php. Commands that act on the whole server or run code (FLUSHALL, CONFIG, EVAL, KEYS, SCRIPT, ...) are left out on purpose.
 
 Limitation: commands whose key arguments are not at the positions first, all or pairs, for example BLPOP, ZUNIONSTORE, LMOVE, EVAL or the OBJECT subcommands, cannot be expressed and are therefore not in the default list. Do not add them yourself: with a `KeyPrefix` some of their keys would be sent without the prefix.
 
@@ -98,6 +98,10 @@ Limitation: commands whose key arguments are not at the positions first, all or 
     KeyPrefix=
 
 `KeyPrefix` is empty by default, so keys are sent unchanged. When set, it is prepended to the key arguments of every command, chosen by the position given in `AllowedCommands`, and to nothing else. On a server shared by several installations, set one distinct prefix per installation.
+
+    KeyPrefix=mysite:
+
+With this prefix `{valkey('set', array( 'counter', '1' ))}` writes the key `mysite:counter`, `{valkey('mset', array( 'a', '1', 'b', '2' ))}` writes `mysite:a` and `mysite:b` (the values stay unchanged), and `{valkey('get', 'counter')}` reads `mysite:counter`. Templates always use the short names. The prefix is not a security boundary: any installation that can reach the server can read every key. Where that matters, use separate servers (TLS and authentication are proposed for a later release).
 
 ## Usage
 
@@ -124,15 +128,30 @@ Call the operator as `valkey( command, arguments, output )`:
 
 ## Upgrading from 1.0.5
 
-- Breaking: only commands in `AllowedCommands` are accepted now. Everything else is refused. If your templates use a command outside the default list, add it in settings/override/valkey.ini.append.php, for example:
+- Breaking: only commands in `AllowedCommands` are accepted now. Everything else is refused: nothing is sent, the template value is left as it was, and the debug log gets one error such as `valkey: command 'keys' is not allowed; add it to [ValkeySettings] AllowedCommands in valkey.ini.` The page itself is not broken.
 
-      [ValkeySettings]
-      AllowedCommands[sinter]=all
-      AllowedCommands[hscan]=first
+  1. Find the commands your templates send, from the installation root:
+
+         grep -rhoE "valkey\(\s*'[A-Za-z_]+'" --include='*.tpl' design extension | sort | uniq -c
+
+  2. Compare them with the default list in extension/sevenx_valkey/settings/valkey.ini.append.php (every entry is described there).
+  3. Allow a missing command in settings/override/valkey.ini.append.php (or a siteaccess override) with the position of its keys:
+
+         <?php /* #?ini charset="utf-8"?
+
+         [ValkeySettings]
+         AllowedCommands[sinter]=all
+         AllowedCommands[hscan]=first
+         */ ?>
+
+  4. Clear the INI cache: `php bin/php/ezcache.php --clear-tag=ini --allow-root-user`.
+
+  An override can also take a default out (`AllowedCommands[del]=`, an empty mode counts as not allowed) or replace the whole list (start with the line `AllowedCommands[]`, then list only what the installation uses). Do not re-allow server-wide or scripting commands such as FLUSHALL, CONFIG, EVAL, KEYS or SCAN in a template-facing allow-list; do that work from a CLI script with php-redis directly.
 
 - php-redis 5 is no longer supported; install php-redis 6.0 or newer.
 - New setting `DatabaseConnectionConfiguration[readTimeout]` (default 2.0 seconds).
-- New setting `KeyPrefix`; it is empty by default, so existing keys keep their names.
+- New setting `KeyPrefix`; it is empty by default, so existing keys keep their names. If you set it on a site that already stores data, the old keys are not renamed and templates no longer see them; copy them under the new names first, or start with an empty server.
+- The name of a refused or failing command is written to the debug log as printable text only (at most 40 characters); arguments and values are never logged.
 - Settings are in settings/valkey.ini.append.php of the extension; keep local values in an override file.
 
 ## License
