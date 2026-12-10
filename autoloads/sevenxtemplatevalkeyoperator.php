@@ -50,19 +50,21 @@ class sevenxTemplateValkeyOperator
 
         if ( $operatorName == 'valkey' )
         {
+            $command = $namedParameters['function'];
+            // Only the command name is logged, never the arguments (they may hold
+            // data), and only as printable ASCII cut to 40 characters, so that a
+            // template cannot write line breaks or markup into the debug log.
+            $name = self::logName( $command );
+
             // Checked before connecting: a refused command must not open a connection.
-            $keyMode = self::commandKeyMode( $namedParameters['function'] );
+            $keyMode = self::commandKeyMode( $command );
             if ( $keyMode === null )
             {
-                $name = is_string( $namedParameters['function'] ) ? $namedParameters['function'] : gettype( $namedParameters['function'] );
-                eZDebug::writeError( "$operatorName: command '$name' is not allowed; add it to [ValkeySettings] AllowedCommands in valkey.ini." );
+                eZDebug::writeError( "$operatorName: command '$name' is not allowed; add it to [ValkeySettings] AllowedCommands in valkey.ini.", __METHOD__ );
                 return;
             }
 
-            $command = $namedParameters['function'];
             $commandOutput = $namedParameters['function_output'];
-            // Only the command name is logged: the arguments may hold data.
-            $name = substr( preg_replace( '/[^\x21-\x7e]/', '?', $command ), 0, 40 );
 
             // Checked before connecting, like the command name.
             $commandParameters = self::normaliseParameters( $namedParameters['function_parameters'] );
@@ -76,7 +78,12 @@ class sevenxTemplateValkeyOperator
 
             $valkeyDB = sevenxValkey::connection();
             if ( $valkeyDB === null )
+            {
+                // Same value as a command that fails on a broken connection.
+                if ( $commandOutput )
+                    $inputValue = null;
                 return;
+            }
 
             $commandParameters = self::prefixKeys( $commandParameters, $keyMode, self::keyPrefix() );
             $commandParameters = array_merge( array( $command ), $commandParameters );
@@ -121,6 +128,24 @@ class sevenxTemplateValkeyOperator
                 $inputValue = $result;
             }
         }
+    }
+
+    /**
+     * Returns a command name that is safe to write to the debug log.
+     *
+     * Every byte outside printable ASCII (spaces, line breaks, control and
+     * multibyte characters) becomes "?", HTML special characters become "?"
+     * as well, and the result is cut to 40 characters. A value that is not a
+     * string is named by its type.
+     *
+     * @param mixed $command Command name as given by the template.
+     * @return string
+     */
+    public static function logName( $command )
+    {
+        if ( !is_string( $command ) )
+            return gettype( $command );
+        return substr( preg_replace( '/[^\x21-\x7e]|[<>&"\']/', '?', $command ), 0, 40 );
     }
 
     /**
