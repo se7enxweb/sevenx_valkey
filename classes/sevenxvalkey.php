@@ -90,6 +90,16 @@ class sevenxValkey extends Redis
         if ( self::$down )
             return null;
 
+        // #16915: with the connection layer's settings (Host, Seeds or Mode in [ValkeySettings]) the operator uses the
+        // shared connection of sevenxValkeyConnection: TLS, ACL user, password from the environment, cluster mode
+        if ( self::usesConnectionLayer() )
+        {
+            $connection = sevenxValkeyConnection::shared( 'write' );
+            if ( $connection === null )
+                self::$down = true;
+            return $connection;
+        }
+
         try
         {
             $ini = eZINI::instance( 'valkey.ini' );
@@ -114,6 +124,24 @@ class sevenxValkey extends Redis
         }
 
         return self::$connection;
+    }
+
+    /**
+     * Whether valkey.ini [ValkeySettings] has a key of the connection layer (Host, Seeds, Mode).
+     *
+     * @return bool
+     */
+    public static function usesConnectionLayer()
+    {
+        if ( !class_exists( 'sevenxValkeyConnection' ) )
+            return false;
+        $ini = eZINI::instance( 'valkey.ini' );
+        foreach ( array( 'Host', 'Seeds', 'Mode' ) as $name )
+        {
+            if ( $ini->hasVariable( 'ValkeySettings', $name ) && $ini->variable( 'ValkeySettings', $name ) )
+                return true;
+        }
+        return false;
     }
 
     /**

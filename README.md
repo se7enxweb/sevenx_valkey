@@ -2,7 +2,7 @@
 
 sevenx_valkey is an extension that allows the integration of the Redis Compatible Databases like Valkey, Redis, DragonflyDB to be accessed in your Exponential templates and modules (Exponential was formerly known as eZ Publish).
 
-Version: 1.0.6
+Version: 1.0.7
 
 ![7x-Valkey-Now-Available-2024-09](https://github.com/user-attachments/assets/fe1da3c1-d413-4c73-9e09-537ca628a9a0)
 
@@ -41,7 +41,7 @@ Here are some common use cases:
 
 ## Installation
 
-Version 1.0.6. Follow these steps to add the sevenx_valkey template operator extension to your Exponential installation:
+Version 1.0.7. Follow these steps to add the sevenx_valkey template operator extension to your Exponential installation:
 
   1) Extract the archive into the extension/ directory (or install it with Composer).
 
@@ -125,6 +125,31 @@ Call the operator as `valkey( command, arguments, output )`:
 - If the server is down or the connection fails during the command, the operator returns nothing (with output on, the value is null) and writes an error to the debug log.
 - Parameters must be strings, numbers, booleans or null. If an array or an object is passed as a parameter (or inside the parameter list), nothing is sent, the operator returns `false` and writes an error to the debug log.
 - The log names only the command, never its arguments or values.
+
+## Connection layer: TLS, ACL user, cluster mode (1.0.7)
+
+`sevenxValkeyConnection` is the one place where the Valkey extensions connect: the `valkey` operator and
+sevenx_valkey_cache. It reaches one server (optionally with a read replica) or a cluster, with TLS and an ACL user, as
+managed services such as ElastiCache Serverless for Valkey require. The password is never written into an INI file.
+
+```ini
+# settings/override/valkey.ini.append.php
+[ValkeySettings]
+Mode=cluster
+Seeds[]
+Seeds[]=my-cache.serverless.euc1.cache.amazonaws.com:6379
+TLS=enabled
+Username=exponential
+PasswordEnvVar=VALKEY_PASSWORD
+```
+
+One server: `Host`, `Port`, `Database` (and `ReadHost`, `ReadPort` for a replica). `PasswordSecret=<name>` takes the
+password from the kernel's secret store (`env:<VAR>` or a stored secret) instead. `ConnectTimeout` and `ReadTimeout` are
+seconds. Without `Host`, `Seeds` or `Mode`, the operator keeps using `DatabaseConnectionConfiguration`; the earlier
+keys are read as a fallback with a deprecation notice in the debug log. Clear the INI cache after a change.
+
+A failed connect is logged once per request with the server's address (never the password); the rest of the request
+runs without Valkey.
 
 ## Upgrading from 1.0.5
 

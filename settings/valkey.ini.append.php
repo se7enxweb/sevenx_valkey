@@ -1,6 +1,34 @@
 <?php /*
 
 [ValkeySettings]
+# Connection (1.0.7, sevenxValkeyConnection): the one connection layer of the
+# operator and of sevenx_valkey_cache. Setting Host, Seeds or Mode switches the
+# operator to it; DatabaseConnectionConfiguration below stays the fallback.
+#
+# single: one server (Host, Port, Database), optional read replica (ReadHost,
+# ReadPort). cluster: RedisCluster on the Seeds[] (host:port; for ElastiCache
+# Serverless the one endpoint); Database is ignored there.
+#Mode=single
+#Host=127.0.0.1
+#Port=6379
+#Database=0
+#Seeds[]
+#Seeds[]=my-cache.serverless.euc1.cache.amazonaws.com:6379
+#ReadHost=
+#ReadPort=6379
+#Persistent=disabled
+# TLS=enabled connects with tls:// and the system CA store, or TLSCAFile.
+#TLS=disabled
+#TLSCAFile=
+# ACL user and password. The password is never written here: PasswordEnvVar
+# names an environment variable, PasswordSecret a secret of the kernel's secret
+# store (env:<VAR> or a stored secret).
+#Username=
+#PasswordEnvVar=
+#PasswordSecret=
+# Seconds
+#ConnectTimeout=1.0
+#ReadTimeout=1.0
 DatabaseConnectionConfiguration[]
 DatabaseConnectionConfiguration[host]=localhost
 DatabaseConnectionConfiguration[port]=6379
