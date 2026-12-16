@@ -2,7 +2,7 @@
 
 sevenx_valkey is an extension that allows the integration of the Redis Compatible Databases like Valkey, Redis, DragonflyDB to be accessed in your Exponential templates and modules (Exponential was formerly known as eZ Publish).
 
-Version: 1.0.7
+Version: 1.0.8
 
 ![7x-Valkey-Now-Available-2024-09](https://github.com/user-attachments/assets/fe1da3c1-d413-4c73-9e09-537ca628a9a0)
 
@@ -41,7 +41,7 @@ Here are some common use cases:
 
 ## Installation
 
-Version 1.0.7. Follow these steps to add the sevenx_valkey template operator extension to your Exponential installation:
+Version 1.0.8. Follow these steps to add the sevenx_valkey template operator extension to your Exponential installation:
 
   1) Extract the archive into the extension/ directory (or install it with Composer).
 

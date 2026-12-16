@@ -153,4 +153,17 @@ class SevenxValkeyConnectionLayerTest extends TestCase
         $this->assertSame( 'v', $redis->get( $key ) );
         $redis->del( $key );
     }
+
+    public function testOpenWithUsesTheGivenSettings()
+    {
+        $seen = null;
+        sevenxValkeyConnection::$opener = function ( $settings, $role ) use ( &$seen ) {
+            $seen = array( $settings['host'], $role );
+            return new stdClass();
+        };
+        $settings = sevenxValkeyConnection::parse( function ( $s, $n, $d ) { return $n === 'Host' ? 'env-host' : $d; },
+                                                   function ( $s, $n, $d ) { return $d; } );
+        $this->assertNotNull( sevenxValkeyConnection::openWith( $settings, 'write' ) );
+        $this->assertSame( array( 'env-host', 'write' ), $seen );
+    }
 }
