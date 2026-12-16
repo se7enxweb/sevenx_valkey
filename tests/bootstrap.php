@@ -315,4 +315,5 @@ function sevenxValkeyResetFakeRedis()
 }
 
 require_once __DIR__ . '/../classes/sevenxvalkey.php';
+require_once __DIR__ . '/../classes/sevenxvalkeyconnection.php';
 require_once __DIR__ . '/../autoloads/sevenxtemplatevalkeyoperator.php';

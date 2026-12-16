@@ -2,6 +2,26 @@
 
 All notable changes to sevenx_valkey. Versions follow the release tags (`v1.0.6` and so on).
 
+## 1.0.7 (2026-12-16)
+
+### Added
+
+- `sevenxValkeyConnection`, the one connection layer of the operator and of sevenx_valkey_cache: one server with an
+  optional read replica, or cluster mode (`RedisCluster`) on seed nodes; TLS with the system CA store or `TLSCAFile`;
+  an ACL user (`Username`); the password from an environment variable (`PasswordEnvVar`) or the kernel's secret store
+  (`PasswordSecret`), never from an INI value. Works with ElastiCache Serverless for Valkey. After a failed connect the
+  role stays down for the request and the error is logged once with the address and without the password.
+- New `valkey.ini [ValkeySettings]` keys: `Mode`, `Host`, `Port`, `Database`, `Seeds[]`, `ReadHost`, `ReadPort`,
+  `Persistent`, `TLS`, `TLSCAFile`, `Username`, `PasswordEnvVar`, `PasswordSecret`, `ConnectTimeout`, `ReadTimeout`.
+
+### Changed
+
+- The `valkey` operator uses the connection layer when `Host`, `Seeds` or `Mode` is set; without them it connects
+  with `DatabaseConnectionConfiguration` as before. The earlier keys (`DatabaseConnectionConfiguration`,
+  `valkeycache.ini [ValkeyCacheSettings] Host/Port/...`) are read as a fallback with a deprecation notice.
+
+Redmine #16915.
+
 ## 1.0.6 (2026-12-09)
 
 Upgrade notes: README, section "Upgrading from 1.0.5".
