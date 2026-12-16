@@ -252,6 +252,29 @@ class sevenxValkeyConnection
     }
 
     /**
+     * A new connection for settings of parse() that did not come from eZINI, for a consumer that cannot read settings
+     * while settings are being loaded (sevenx_valkey_cache's INI cache, from EXP_INI__valkey__ValkeySettings__...
+     * environment variables). Failures are logged without the password; no role is marked down.
+     *
+     * @param array $settings of parse()
+     * @param string $role write or read
+     * @return Redis|RedisCluster|object|null
+     */
+    public static function openWith( array $settings, $role = 'write' )
+    {
+        try
+        {
+            return self::$opener !== null ? call_user_func( self::$opener, $settings, $role ) : self::connect( $settings, $role );
+        }
+        catch ( Throwable $e )
+        {
+            if ( class_exists( 'eZDebug' ) )
+                eZDebug::writeError( 'Cannot connect to Valkey at ' . self::address( $settings, $role ) . ': ' . self::maskedMessage( $e->getMessage(), $settings ), __METHOD__ );
+            return null;
+        }
+    }
+
+    /**
      * The connection of a role shared by the request (for consumers that set no options of their own).
      *
      * @param string $role

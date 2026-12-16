@@ -2,6 +2,14 @@
 
 All notable changes to sevenx_valkey. Versions follow the release tags (`v1.0.6` and so on).
 
+## 1.0.8 (2026-12-16)
+
+### Added
+
+- `sevenxValkeyConnection::openWith( $settings, $role )`: a connection for settings that do not come from eZINI, for a
+  consumer that cannot read settings while settings are loaded (sevenx_valkey_cache's INI cache in cluster mode, from
+  `EXP_INI__valkey__ValkeySettings__...` environment variables). Redmine #16915.
+
 ## 1.0.7 (2026-12-16)
 
 ### Added
